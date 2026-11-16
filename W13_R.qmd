@@ -1,0 +1,322 @@
+---
+title: "W13"
+format: typst
+execute:
+  eval: False
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+From previous lecture, we have the following dataset:
+
+```{r, message=F, warning=F}
+
+```
+
+And we fit the following linear model:
+
+```{r}
+
+```
+
+## Confidence Intervals for Regression Coefficients
+
+Just like how we constructed confidence intervals, we can construct confidence intervals for the slope as well. We can easily do this in R.
+
+First, let's recall the previous model:
+
+```{r}
+
+```
+
+We can find the confidence interval by
+
+```{r}
+
+```
+
+Let's write down the interpretations.
+
+- **95% CI for the Slope**:
+
+- **95% CI for the Intercept**:
+
+## Predictions
+
+A lot of times, we build a model to enable prediction. What happens when we have new data? For new data, we assume that we know $x$ but not $y$. We can do this by hand by plugging $x_i$ into the fitted regression equation, but who wants to do that?! Let's use R.
+
+Let's stick with the previous model. Suppose we obtained new data from three counties whose share of population in debt collections is 20%, 22.5%, and 13%. We can predict in the following way:
+
+```{r}
+
+```
+
+## Multiple Linear Regression (MLR) Basics
+
+In theory, MLR is simple: We just add a couple more explanatory variables. The idea is simple: More than one factor can contribute your outcome of interest. You can think of this as, for example, both income and debt can contribute people's credit scores.
+
+We will be fitting the following model:
+
+$$ 
+y = \beta_0 + \beta_1 x_1 + \cdots \beta_{p-1} x_{p-1} + \epsilon\,.
+$$
+
+As an example, you may be interested in the median credit scores of a county, and you suspect that the following variables play a role:
+
+- `share_debt_collections`
+- `poverty`
+- `per_capita_income`
+
+But before we fit the model, we need to visualize the data:
+
+```{r}
+
+```
+
+We can see that all three variables are correlated with median credit score.
+
+**Question**: Are there violations of assumptions?
+
+In any case, let's fit a model:
+
+```{r}
+
+```
+
+**Question**: Do the regression coefficients make sense?
+
+### Interpretation of MLR Models
+
+While interpreting the MLR model, we assume the contribution of that variable alone. So we need to add "holding everything else constant".
+
+**Interpretation for** $\beta_1$:
+
+### Model Diagnostics
+
+We can use the same procedures to check for residuals. In MLR models, this may not be as clear cut as a SLR model, especially you need to consider many predictors.
+
+```{r}
+
+```
+
+Assumptions:
+
+- Linearity:
+
+- Independence:
+
+- Normality:
+
+- Equal Variance:
+
+## Model without Intercepts
+
+Sometimes, it also makes sense to fit a model with intercept. This is especially the case we know that
+
+$$
+E(Y|X=0) = 0
+$$
+
+```{r}
+
+```
+
+We can then see that there is no intercept term. The fitted regression equation is
+
+$$
+\hat y = 1.9x
+$$
+
+Let's look at whether our model fits well:
+
+```{r}
+
+```
+
+We can compare this model with the original model:
+
+```{r}
+
+```
+
+As we can see, the fitted model is very close to that with the intercept.
+
+## Categorical Predictors
+
+So far we have used only numeric predictors, but it also makes sense to use categorical predictors. Let's start simple: recall that there is column named `metro`, which tells us whether a county contains a metropolitan area. Suppose you want to model median credit scores, and you may hypothesize that the median credit scores are different between metro and rural areas. We thus need to use linear regression with a categorical variable.
+
+### Binary Categorical Variable
+
+When we model a categorical variable, we need to treat it it as binary. In this case for `metro`, we have the following coding:
+
+- Metro "No": $x=0$
+
+- Metro "Yes": $x=1$
+
+We then use this to fit the model below. We will do more of these exercises on paper, but the model is below:
+
+```{r}
+
+```
+
+Since this is a simple linear regression with one binary predictor, it boils down to two horizontal lines without slopes. We can verify this by finding the following:
+
+```{r}
+
+```
+
+Let's write an interpretation for the regression coefficient $\beta_1$:
+
+### Multilevel Categorical Variable
+
+Multilevel categorical variables are slightly more complex, but we take the same general approach. Namely, we need to perform something called one-hot encoding. Given that binary coding of 0 and 1 is insufficient for more than 2 levels, we need to have more than 1 variable to do the trick. An exercise will be done on paper.
+
+Now, let's do an example with MLR and a categorical variable with multiple levels (`median_edu`). First, let's look at the education levels:
+
+```{r}
+
+```
+
+We can then proceed to fit the model:
+
+```{r}
+
+```
+
+We will do more exercises and write down the model in class.
+
+Let's write an interpretation for the regression coefficient $\beta_2$ for `hs_diploma`:
+
+## The Kitchen Sink Approach
+
+Usually, we select explanatory variables based on our knowledge/belief about the system. However, there may be cases that many variables play a role in explaining the outcome, and it may be unclear what we do. In such a case, we may need to fit a complex model to the data. Suppose you have many explanatory variables, it is tedious to type everything into R, but alas, there is a shortcut! You can tell R to model "everything" by using the `y~.` syntax.
+
+Let's try that! But before we do so, let's filter the data so that we remove obviously irrelevant variables.
+
+```{r}
+
+```
+
+Now, we can fit the model:
+
+```{r}
+# Let's send it: Full send frfr
+
+```
+
+**Questions**:
+
+1.  Are all predictors significant?
+
+2.  Do the coefficients make sense?
+
+3.  How many observations do we have?
+
+### Missing Data Issue
+
+MLR cannot deal with missing data easily. In fact, without any additional procedures, the default is to delete anything with missing data. This is oftentimes suboptimal, if not detrimental to analyses. For this class, we won't cover detailed methods or strategies for this. All I ask that everyone be aware of the missing data issue, and you can read about them further if you need. A common technique is **imputation** (i.e. filling in the missing parts), and this will be talked about next semester in DAT205.
+
+## R-Squared vs Adjusted R-Squared
+
+In linear models, the more predictors we throw at a model, the better the $R^2$ will be. The reason for this is simple: even random noise can reveal patterns. But, this is not helpful, and more importantly, we will have unnecessarily complicated models that are a pain to interpret. To fix this, **adjusted** $R^2$ penalizes an overly complex model, while also balancing amount of variation explained by the model.
+
+To test this, let's remove a few non-significant variables from the kitchen-sink model:
+
+```{r}
+
+```
+
+We see that adjusted R-squared has slightly increased!
+
+### Dramatic Example with Random Data
+
+First, let's generate some random normal data! Since all variables are random, none of them should be predictive of the outcome.
+
+```{r}
+data <- mvtnorm::rmvnorm(1000, rep(0, 100))
+data <- as.data.frame(data)
+```
+
+First, let's fit a simple model:
+
+```{r}
+
+```
+
+Now, let's use all 99 **random** predictors:
+
+```{r}
+
+```
+
+**Takeaway**: We see that random data can explain 10.7% of the variation in $y$, but the adjusted R squared is very small!
+
+## Model Selection
+
+So, after hearing all this, the question you may ask is: which model should you choose? There are many answers to this simple question. For this class, let's adopt the following:
+
+1.  Start with a reasonable model (I don't recommend the kitchen sink method)
+2.  Remove non-significant predictors when needed.
+3.  Compare reasonable models using **adjusted R-squared**.
+
+If you want to go beyond the class, there are many more strategies, such as
+
+- Cross validation
+
+- Additional criteria such as AIC, BIC, etc.
+
+- Models with variable selection built in, like LASSO and Ridge.
+
+# Bonus Contents
+
+## Train-Test Split and Prediction
+
+In statistics, we often assume that we don't have the population. Rather, the data we have is only a glimpse of the population. So, it is critical that our model needs to be generalizable to a larger population. This is where train-test split comes in. We don't want a model that fits our data at hand too well, because then it may be stuck with the unique quirks and features. So, we will validate our model using a small subset of the dataset previously unseen by the model so that we can gauge its performance.
+
+To do this, we first need to split the dataset into a training set and a testing set. First, let's generate some random IDs:
+
+```{r}
+set.seed(2025)
+n <- round(nrow(df)*0.7)
+id <- 1:nrow(df)
+id_train <- sample(id, n)
+id_test <- id[-id_train]
+```
+
+Then let's subset the data:
+
+```{r}
+df_train <- df %>%
+  slice(id_train)
+
+df_test <- df %>%
+  slice(id_test)
+```
+
+Now, let's fit the model on training data, and we will use the original model from MLR:
+
+```{r}
+model <- lm(share_subprime~share_debt_collections, data = df_train)
+summary(model)
+```
+
+Next, let's make some predictions on new data:
+
+```{r}
+pred <- predict(model, df_test)
+head(pred)
+```
+
+But are the predictions any good? Let's plot the predictions against the true values:
+
+```{r}
+predictions <- data.frame(Predicted = pred,
+                          True = df_test$share_subprime)
+predictions %>%
+  ggplot(aes(x = True, y = Predicted)) +
+  geom_point() +
+  geom_abline(slope = 1)
+```
