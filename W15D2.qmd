@@ -1,0 +1,134 @@
+---
+title: "W15D2"
+format: typst
+execute:
+  message: false
+---
+
+# Setup
+
+First, let's load the two packages we need for this class, which are tidycensus and tidyverse.
+
+```{r setup, message = F, warning=F}
+library(tidyverse)
+library(tidycensus)
+library(tmap)
+```
+
+# Concepts for this Class
+
+## API Key
+
+You need a Census API key for using `tidycensus`: <http://api.census.gov/data/key_signup.html>. You can then store this key in RStudio using `tidycensus::census_api_key("",install=TRUE)`
+
+## tidycensus
+
+**tidycensus** is an R package that allows users to interface with the US Census Bureau’s APIs and return tidyverse-ready data frames for the decennial and ACS datasets.
+
+It is created and maintained by **Kyle Walker**, a professor at Texas Christian University (TCU).
+
+Dr. Walker wrote the [Analyzing US Census Data](https://walker-data.com/census-r/index.html){target="_blank"} textbook we are using for this portion of the course.
+
+## The Decennial Census
+
+- Conducted every 10 years.
+- The last three were conducted in 2020, 2010, and 2000.
+- Goal: to provide a reliable **point-in-time** estimate of the official U.S. population to Congress.
+- Used for apportionment of congressional seats and distribution of federal funds.
+
+## American Community Survey (ACS)
+
+- An ongoing survey conducted every year.
+- Goal: to provide **period estimates (1-year, 3-year, and 5-year)** of the U.S. population.
+- Collects more detailed data, including age, race, income, commute time to work, home ownership, and other important community aspects.
+
+## Getting decennial data (basic)
+
+```{r}
+
+```
+
+1.  Call the `get_decennial()` function
+2.  Specify the year you want to retrieve
+3.  Specify the geography level you want
+4.  Specify the variable(s) you want
+
+::: callout-note
+This is a **basic** example. It can get a lot more complicated than this!
+:::
+
+## Getting ACS data (basic)
+
+```{r}
+
+```
+
+1.  Call the `get_acs()` function
+2.  Specify the year
+3.  Specify the **dataset** you want
+4.  Specify the geography level
+5.  Specify the variable(s)
+
+## Finding variables
+
+```{r}
+
+```
+
+1.  Call the `load_variables()` function
+2.  Specify the year
+3.  Specify the dataset
+
+::: callout-note
+We'll take a closer look at this in our next class!
+:::
+
+# In-class activity
+
+## Goals
+
+- Learn how to use `load_acs()` and `load_decennial()` to retrieve census data at varying geography levels
+- Learn the differences between ACS data and decennial census data
+
+## Exercises
+
+Let's begin our intro to tidycensus with the basics of how to query the data using the `get_decennial()` and `get_acs()` functions, which will be the two primary functions we use throughout this unit.
+
+### Getting Data
+
+Retrieve county-level ACS data for the year 2023, focused only on the state of North Carolina. Include geometry in your results, and find the percentage of residents who hold bachelor's degrees or higher in each NC county.
+
+Save your results to a new data frame named `nc_bach`.
+
+```{r, messgae = F}
+edu_vars <- c("B06009_005","B06009_006")
+
+nc_bach <- get_acs(year        = 2023,
+                   geography   = "county",
+                   state       = "NC",
+                   variables   = edu_vars,
+                   summary_var = "B06009_001",
+                   geometry    = TRUE,
+                   cache_table = TRUE,
+                   progress_bar = F) %>%
+  group_by(GEOID, NAME) %>%
+  summarize(bachelors_plus = sum(estimate),
+            total_population = max(summary_est)) %>%
+  mutate(pct = 100 * (bachelors_plus / total_population))
+```
+
+### Mapping
+
+```{r, messgae = F}
+# my_palette <- rev(magma(8))[c(-1, -8)]
+
+tm_shape(nc_bach) + 
+  tm_polygons(
+    "pct",
+    popup.vars = c("County" = "NAME",
+                   "Total population" = "total_population",
+                   "# with bachelor's degrees" = "bachelors_plus",
+                   "% with bachelor's degrees" = "pct")) + 
+  tm_shape(nc_bach) + 
+  tm_bubbles("bachelors_plus")
+```
